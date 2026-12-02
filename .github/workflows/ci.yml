@@ -1,0 +1,52 @@
+name: CI
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  build-test:
+    name: ${{ matrix.os }} / ${{ matrix.compiler }}
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: ubuntu-24.04
+            compiler: gcc
+            cxx: g++
+          - os: ubuntu-24.04
+            compiler: clang
+            cxx: clang++
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libeigen3-dev cmake ninja-build python3-matplotlib python3-numpy
+
+      - name: Configure
+        run: cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release -DCMAKE_CXX_COMPILER=${{ matrix.cxx }}
+
+      - name: Build
+        run: cmake --build build
+
+      - name: Unit and consistency tests
+        run: ctest --test-dir build --output-on-failure
+
+      - name: Run all chapters
+        run: for ch in 01 02 03 04 05 06; do ./build/ch$ch results; done
+
+      - name: Plots
+        if: matrix.compiler == 'gcc'
+        run: python3 tools/plot_all.py results docs/img
+
+      - name: Upload plots and CSVs
+        if: matrix.compiler == 'gcc'
+        uses: actions/upload-artifact@v4
+        with:
+          name: results
+          path: |
+            results/
+            docs/img/

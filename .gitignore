@@ -1,0 +1,20 @@
+# build trees
+build/
+build-*/
+out/
+cmake-build-*/
+
+# generated simulation output (regenerate with tools/reproduce.sh)
+results/
+
+# editors / OS
+.vscode/
+.idea/
+*.swp
+.DS_Store
+Thumbs.db
+
+# python
+__pycache__/
+*.pyc
+.venv/
